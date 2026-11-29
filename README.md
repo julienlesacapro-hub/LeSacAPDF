@@ -67,12 +67,21 @@ séparés de ceux de Safari. Utilisez *Menu → Sauvegarder / restaurer* pour le
 ## Développement
 
 ```bash
-npm ci                         # installe Playwright (version figée dans package-lock.json)
-npm run serve                  # http://localhost:8080
+npm ci                         # installe esbuild et Playwright (versions figées dans package-lock.json)
+npm run build                  # assemble src/ -> www/js/ (minifié) et www/sw.js
+npm run serve                  # assemble puis sert www/ sur http://localhost:8080
 npm test                       # toutes les séries de tests, Android et iPhone émulés (fichiers : tests/fixtures/)
 tools/test-all.sh android      # un seul appareil ; résultats et captures dans test-results/
 npm run icons                  # régénère les icônes depuis design/sac-source.jpg
 ```
+
+**Organisation du code** : `src/` contient un module par fonction (`core/`, `doc/`, `edition/`, `export/`,
+`conversion/`, `ocr/`, `v48/`…), point d'entrée `src/main.js`. `tools/build.mjs` (esbuild) les assemble et les
+minifie dans `www/js/` : un lot chargé au démarrage, et des lots chargés seulement quand la fonction sert
+(conversion vers PDF, OCR, comparaison, déverrouillage, données cachées, exports PDF/A, PowerPoint, Excel),
+listés dans `lazy` (`src/core/outils.js`). pdf-lib est lui aussi chargé à la demande (`pdfLib()`), puis en tâche
+de fond dès qu'un document est ouvert. `www/js/` et `www/sw.js` sont produits par l'assemblage (non suivis par git) ;
+le workflow de publication les assemble avant de publier.
 
 Séries : `e2e-test.js` (éditeur), `e2e-v31.js` (pages, scanner, recherche…), `e2e-v4.js` (filigrane, chiffrement,
 PDF/A, conversions…), `e2e-show.js` (diaporama), `e2e-storage.js` (signatures, pdf.js, CSP), `e2e-ocr.js` (texte sélectionnable, OCR),
@@ -88,21 +97,22 @@ Pour empêcher la fusion d'une PR dont les tests échouent : *Settings → Rules
 **Sécurité** : `index.html` contient une politique de sécurité du contenu (balise `<meta http-equiv="Content-Security-Policy">`).
 Toute nouvelle ressource extérieure (police, script, image distante) sera bloquée tant qu'elle n'y est pas ajoutée.
 
-À chaque nouvelle version, augmentez `APP_VERSION` dans `www/js/app.js` et `VERSION` dans `www/sw.js`
-(l'ancien cache est alors purgé proprement), et ajoutez ses nouveautés dans `NEWS` (`www/js/app.js`) :
-elles s'affichent une fois sur les téléphones après la mise à jour.
+À chaque nouvelle version, augmentez `version` dans `package.json` (seule source du numéro affiché) et ajoutez
+ses nouveautés dans `NEWS` (`src/init/versions.js`) : elles s'affichent une fois sur les téléphones après la mise à
+jour. La version du cache hors ligne (`www/sw.js`) est calculée à l'assemblage à partir du numéro et d'une empreinte
+du code : toute modification publiée est donc récupérée par les téléphones, sans rien augmenter à la main.
 
 ## Dons (association PROMEDNAV)
 
 L'écran d'accueil (sans document ouvert) et le menu affichent un appel aux dons pour l'association
 PROMEDNAV. **Pour activer le bouton « Faire un don »**, renseignez le lien de la page de don dans
-`www/js/app.js` :
+`src/core/entete.js` :
 
 ```js
 const DON_URL = "https://…";   // vide = « Le lien de don sera activé prochainement »
 ```
 
-puis augmentez `VERSION` dans `www/sw.js` pour que les téléphones récupèrent la mise à jour.
+Une fois publié sur `main`, l'assemblage change l'empreinte du cache : les téléphones récupèrent la mise à jour.
 
 ## Propriété
 

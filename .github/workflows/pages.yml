@@ -1,4 +1,4 @@
-# Publie la version web installable (PWA) sur GitHub Pages à chaque envoi sur main.
+# Assemble puis publie la version web installable (PWA) sur GitHub Pages à chaque envoi sur main.
 name: Site web (PWA)
 
 on:
@@ -23,6 +23,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # assemblage : modules de src/ -> www/js/ (minifiés) et www/sw.js
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

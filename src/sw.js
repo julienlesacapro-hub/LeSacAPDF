@@ -1,9 +1,12 @@
 /* LeSacAPDF — © 2026 LESACA Julien — Tous droits réservés
    Service worker : fonctionnement hors ligne + réception des
    PDF partagés depuis d'autres applications (Android). */
-const VERSION = "lesacapdf-v4.8.0";
+/* Modèle : www/sw.js est produit par tools/build.mjs (version + empreinte du code,
+   liste des fichiers JavaScript assemblés). */
+const VERSION = "__CACHE_VERSION__";
 const FILES = [
-  "./", "index.html", "css/app.css", "js/app.js", "manifest.webmanifest",
+  "./", "index.html", "css/app.css", "manifest.webmanifest",
+  /*__JS_FILES__*/
   "vendor/pdfjs/pdf.min.js", "vendor/pdfjs/pdf.worker.min.js",
   "vendor/pdfjs/wasm/openjpeg.wasm", "vendor/pdfjs/wasm/jbig2.wasm", "vendor/pdfjs/wasm/qcms_bg.wasm",
   "vendor/pdfjs-3/pdf.min.js", "vendor/pdfjs-3/pdf.worker.min.js",
