@@ -8,6 +8,7 @@ F=tests/fixtures
 DEVS=${1:-all}; [ "$DEVS" = all ] && DEVS="android iphone"
 OUT=${2:-test-results}; mkdir -p "$OUT"
 
+node tools/build.mjs || exit 1          # assemblage des modules (src/ -> www/js/)
 node tools/serve.js 8765 > /dev/null 2>&1 & SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 for _ in $(seq 1 50); do curl -fs http://localhost:8765/ > /dev/null && break; sleep 0.2; done

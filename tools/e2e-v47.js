@@ -37,7 +37,7 @@ const out = n => path.join(outDir, tag + "-v47-" + n);
   /* ================= 1. allègement : images recompressées, texte intact */
   /* PDF lourd fabriqué dans le navigateur : photo JPEG 2400×1800, image PNG 1600×1200, texte */
   const heavy = await p.evaluate(async () => {
-    const L = PDFLib, doc = await L.PDFDocument.create(), f = await doc.embedFont(L.StandardFonts.Helvetica);
+    const L = await window.__pdfLib(), doc = await L.PDFDocument.create(), f = await doc.embedFont(L.StandardFonts.Helvetica);
     const photo = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d");
       const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, "#2a6"); g.addColorStop(1, "#c53"); x.fillStyle = g; x.fillRect(0, 0, w, h);
       const d = x.getImageData(0, 0, w, h); let s = 7;
@@ -86,7 +86,7 @@ const out = n => path.join(outDir, tag + "-v47-" + n);
 
   /* dernier recours : contenu vectoriel trop lourd pour la limite → pages en images, signalé */
   const vect = await p.evaluate(async () => {
-    const L = PDFLib, doc = await L.PDFDocument.create(), pg = doc.addPage([595, 842]);
+    const L = await window.__pdfLib(), doc = await L.PDFDocument.create(), pg = doc.addPage([595, 842]);
     let s = 3; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     for (let i = 0; i < 30000; i++) pg.drawLine({ start: { x: rnd() * 595, y: rnd() * 842 }, end: { x: rnd() * 595, y: rnd() * 842 }, thickness: 0.2 });
     return Array.from(await doc.save());

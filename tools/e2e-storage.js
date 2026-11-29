@@ -30,6 +30,23 @@ const fakeSig = (name, kb) => ({ name, src: "data:image/png;base64," + PNG1, pad
     r.onerror = () => rej(r.error);
   }));
 
+  /* 0. démarrage léger (4.9) : ni pdf-lib ni les lots différés ne sont chargés avant d'en avoir besoin */
+  {
+    const r = await b.newPage(), urls = [];
+    r.on("request", q => urls.push(q.url()));
+    await r.goto(URL0); await r.waitForTimeout(1500);
+    ok(!urls.some(u => /pdf-lib/.test(u)) && await r.evaluate(() => !window.PDFLib), "démarrage : pdf-lib non chargé");
+    ok(urls.filter(u => /\/js\/lots\//.test(u)).length <= 3 && !urls.some(u => /\/(ocr|comparer|deverrouillage|confidentialite|pdfa|pptx|xlsx)-/.test(u)),
+      "démarrage : lots de conversion, OCR, comparaison, déverrouillage, exports non chargés");
+    if (pdf) {
+      await r.setInputFiles("#filePdf", pdf);
+      await r.waitForFunction(() => document.querySelectorAll(".page canvas").length > 0, null, { timeout: 20000 });
+      await r.waitForFunction(() => !!window.PDFLib, null, { timeout: 10000 });
+      ok(true, "document ouvert : pdf-lib préchargé en tâche de fond");
+    }
+    await r.close();
+  }
+
   /* 1. données d'une version précédente : signatures dans le localStorage */
   await p.goto(URL0); await ready();
   await p.evaluate(sig => {
