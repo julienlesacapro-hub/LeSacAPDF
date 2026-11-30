@@ -84,7 +84,7 @@ export const Recents = {
     const r = await this.get(id).catch(() => null);
     if (!r) { toast("Document introuvable."); this.render(); return; }
     if (curSheet) closeSheet();
-    openBytes(new Uint8Array(r.data), r.name, { noRecent: false });
+    openBytes(new Uint8Array(r.data), r.name, { same: true });
   }
 };
 

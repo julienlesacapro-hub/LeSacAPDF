@@ -32,10 +32,10 @@ export const Docs = {
   st: rec => (rec === Docs.active ? S : rec.state),
   anyDirty: () => Docs.list.some(r => Docs.st(r) && Docs.st(r).dirty),
 
-  /* document déjà ouvert (même nom, même taille d'origine) — sauf en lecture seule : on peut le rouvrir
-     pour saisir le mot de passe propriétaire, et le nouvel exemplaire le remplace */
-  find(name, size) {
-    return Docs.list.find(r => { const s = Docs.st(r); return s && s.name === name && s.srcKey === size && !s.readOnly; }) || null;
+  /* fichier déjà ouvert (même nom, même empreinte du contenu d'origine) — sauf en lecture seule : on peut
+     le rouvrir pour saisir le mot de passe propriétaire, et le nouvel exemplaire le remplace */
+  find(name, key) {
+    return Docs.list.find(r => { const s = Docs.st(r); return s && s.name === name && s.srcKey === key && !s.readOnly; }) || null;
   },
   /* retrait d'un document caché, sans question (lecture seule remplacée) */
   drop(rec) {

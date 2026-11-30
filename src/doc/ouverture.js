@@ -22,7 +22,15 @@ export async function openFile(file) {
   if (!/\.pdf$/i.test(file.name || "") && file.type !== "application/pdf") {
     toast("Ce fichier n'est pas un PDF."); return false;
   }
-  return openBytes(new Uint8Array(await file.arrayBuffer()), file.name || "document.pdf");
+  return openBytes(new Uint8Array(await file.arrayBuffer()), file.name || "document.pdf", { same: true });
+}
+
+/* empreinte d'un fichier (taille + FNV-1a 32 bits) : reconnaître un PDF déjà ouvert sans confondre
+   deux fichiers différents de même nom et de même taille */
+function fingerprint(b) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193); }
+  return b.length + ":" + (h >>> 0).toString(16);
 }
 
 /* ouvre un PDF à partir de ses octets (fichier, document récent, scan, fusion…) */
@@ -36,13 +44,15 @@ function mayBeEncrypted(bytes) {
   return false;
 }
 /* Version 5.0 : chaque ouverture ajoute un document au volet de gauche ; seules les opérations
-   sur le document affiché (organiser, reconnaître le texte, annuler) le remplacent (opt.keepUndo). */
+   sur le document affiché (organiser, reconnaître le texte, annuler) le remplacent (opt.keepUndo).
+   opt.same : fichier choisi par l'utilisateur (sélection, dépôt, récents, partage) ; s'il est déjà
+   ouvert, on y revient. Un document fabriqué (conversion, scan, fusion…) est toujours ajouté. */
 export async function openBytes(bytes, name, opt) {
   opt = opt || {};
   name = name || "document.pdf";
-  const inPlace = !!opt.keepUndo && !!S.doc, srcKey = bytes.length;
+  const inPlace = !!opt.keepUndo && !!S.doc, srcKey = opt.same && !inPlace ? fingerprint(bytes) : null;
   if (!inPlace) {
-    const dup = Docs.find(name, srcKey);
+    const dup = srcKey && Docs.find(name, srcKey);
     if (dup) { Docs.activate(dup); toast("« " + name.replace(/\.pdf$/i, "") + " » est déjà ouvert."); return true; }
     if (Docs.list.length >= MAX_DOCS) { toast("Au plus " + MAX_DOCS + " documents ouverts : fermez-en un dans le volet de gauche.", 5000); return false; }
   }
@@ -104,7 +114,7 @@ export async function openBytes(bytes, name, opt) {
     document.title = S.name + " — LeSacAPDF";
     $("#viewer").scrollTo(0, 0);
     /* le même PDF déjà ouvert en lecture seule est remplacé par celui-ci */
-    if (rec) Docs.drop(Docs.list.find(r => r !== rec && r.state && r.state.readOnly && r.state.name === name && r.state.srcKey === srcKey));
+    if (rec && srcKey) Docs.drop(Docs.list.find(r => r !== rec && r.state && r.state.readOnly && r.state.name === name && r.state.srcKey === srcKey));
     if (!opt.noRecent && !S.readOnly) Recents.addCurrent();
     idle(() => pdfLib().catch(() => {}));            /* pdf-lib prêt pour l'enregistrement */
     if (lock && lock.readOnly) toast("Ouvert en lecture seule : l'auteur de ce PDF en interdit la modification.", 6000);

@@ -183,6 +183,12 @@ const URL0 = "http://localhost:8765/";
   ok(await d.locator("#docTitle").textContent() === "cmp-a", "Ctrl + Alt + ↓ : document suivant");
   const noScroll = await d.evaluate(() => { const v = document.querySelector("#viewer"); return v.scrollWidth <= v.clientWidth + 1; });
   ok(noScroll, "ordinateur : document ajusté à côté du volet");
+  /* même nom, contenu différent : ce n'est pas le même fichier, il est bien ouvert */
+  const autre = path.join(outDir, "autre-dossier"); fs.mkdirSync(autre, { recursive: true });
+  fs.copyFileSync(fx("testB.pdf"), path.join(autre, "test.pdf"));
+  await d.setInputFiles("#filePdf", path.join(autre, "test.pdf"));
+  await d.waitForFunction(() => document.querySelectorAll("#railList .ritem").length === 4, null, { timeout: 30000 });
+  ok(await d.locator("#railList .ritem .rl b", { hasText: /^test$/ }).count() === 2, "même nom, contenu différent : ouvert comme un autre document");
   await dctx.close();
 
   ok(errors.length === 0, "aucune erreur JavaScript" + (errors.length ? " : " + errors.join(" | ") : ""));
