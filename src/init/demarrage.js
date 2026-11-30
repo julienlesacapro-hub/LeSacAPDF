@@ -426,7 +426,8 @@ export function init() {
 
 
 export function updatePill() {
-  if (!S.pages.length) return;
+  /* pages pas encore affichées (document en cours d'ouverture, version 5.0) : rien à compter */
+  if (!S.pages.length || !S.pages.every(p => p.el && p.el.isConnected)) return;
   const v = $("#viewer");
   const mid = v.getBoundingClientRect().top + v.clientHeight * 0.35;
   for (let i = 0; i < S.pages.length; i++) {
