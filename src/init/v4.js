@@ -2,6 +2,7 @@
 import { downscale } from "../bibliotheque/signatures.js";
 import { S } from "../core/etat.js";
 import { $, $$, esc, toast, uid, busy, lazy } from "../core/outils.js";
+import { Docs } from "../doc/documents.js";
 import { renderItems } from "../edition/annotations.js";
 import { snapshot, updateUndo } from "../edition/annulation.js";
 import { setTool } from "../edition/outils.js";
@@ -71,10 +72,10 @@ export function initV4() {
   $("#wmApply").onclick = () => {
     const w = wmDraft();
     if (w.type === "image" && !w.src) { toast("Choisissez d'abord une image."); return; }
-    S.wm = Object.assign({}, w); S.wmKeep = true; closeSheet(); WM.render();
+    S.wm = Object.assign({}, w); S.wmKeep = true; closeSheet(); WM.render(); Docs.touch();
     toast("Filigrane appliqué : il sera intégré à l'enregistrement, au partage et à l'impression.", 3500);
   };
-  $("#wmRemove").onclick = () => { S.wm = null; S.wmKeep = true; closeSheet(); WM.render(); toast("Filigrane retiré."); };
+  $("#wmRemove").onclick = () => { S.wm = null; S.wmKeep = true; closeSheet(); WM.render(); Docs.touch(); toast("Filigrane retiré."); };
 
   /* censure */
   $("#searchRedact").onclick = () => {
@@ -104,8 +105,8 @@ export function initV4() {
   /* version 4.8 */
   $$("#shShapes [data-t], #shFields [data-t]").forEach(b => b.onclick = () => { closeSheet(); setTool(b.dataset.t); });
   ["hfHead", "hfHeadAl", "hfFoot", "hfFootAl", "hfNum", "hfNumAl", "hfStart", "hfSize", "hfSkip"].forEach(id => { $("#" + id).oninput = HF.read; $("#" + id).onchange = HF.read; });
-  $("#hfOk").onclick = () => { HF.read(); closeSheet(); if (S.hf) toast("En-tête et pied de page appliqués à l'enregistrement."); };
-  $("#hfOff").onclick = () => { S.hf = null; HF.render(); closeSheet(); toast("En-tête et pied de page retirés."); };
+  $("#hfOk").onclick = () => { HF.read(); closeSheet(); Docs.touch(); if (S.hf) toast("En-tête et pied de page appliqués à l'enregistrement."); };
+  $("#hfOff").onclick = () => { S.hf = null; HF.render(); closeSheet(); Docs.touch(); toast("En-tête et pied de page retirés."); };
   $("#shHF")._onclose = () => {};
   $("#olAdd").onclick = () => Outline.add();
   $("#olDetect").onclick = () => Outline.detect();

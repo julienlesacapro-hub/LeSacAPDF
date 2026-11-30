@@ -57,6 +57,13 @@ const VER = require(path.join(__dirname, "..", "package.json")).version;   /* ve
     await p.waitForFunction(() => /déverrouillé/.test(document.querySelector("#toast").textContent), null, { timeout: 20000 });
     ok(await pages() > 0, file + " : déverrouillé et ouvert (" + await pages() + " page(s))");
   }
+  /* version 5.0 : un PDF déjà ouvert n'est pas rouvert ; on le ferme pour retester son mot de passe */
+  const closeDoc = async name => {
+    await p.locator("#railList .ritem", { has: p.locator(".rl b", { hasText: new RegExp("^" + name + "$") }) }).locator(".rclose").evaluate(e => e.click());
+    await p.waitForTimeout(300);
+  };
+  ok(await p.locator("#railList .ritem").count() === 5, "5 PDF protégés ouverts côte à côte dans le volet");
+  await closeDoc("chiffre-r6-aes256"); await closeDoc("chiffre-r4-aes");
   /* mauvais mot de passe, puis abandon */
   await clearToast();
   await p.setInputFiles("#filePdf", fx("chiffre-r6-aes256.pdf"));

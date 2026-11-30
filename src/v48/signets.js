@@ -1,6 +1,7 @@
 /* LeSacAPDF — © 2026 LESACA Julien — Tous droits réservés. */
 import { S } from "../core/etat.js";
 import { $, busy, esc, icon, toast } from "../core/outils.js";
+import { Docs } from "../doc/documents.js";
 import { updatePill } from "../init/demarrage.js";
 import { ask } from "../ui/dialogue.js";
 import { closeSheet, openSheet } from "../ui/feuilles.js";
@@ -50,8 +51,8 @@ export const Outline = {
     ul.querySelectorAll("li[data-p]").forEach(li => {
       const { o, list, k } = at(li.dataset.p);
       li.querySelector(".olgo").onclick = () => { if (o.page == null) return; closeSheet(); goPage(o.page, o.top); };
-      li.querySelector(".olren").onclick = async () => { const v = await ask("Renommer le signet", "", o.t); if (v) { o.t = v; S.outlineDirty = true; } openSheet("shOutline"); Outline.render(); };
-      li.querySelector(".oldel").onclick = () => { list.splice(k, 1); S.outlineDirty = true; Outline.render(); };
+      li.querySelector(".olren").onclick = async () => { const v = await ask("Renommer le signet", "", o.t); if (v) { o.t = v; S.outlineDirty = true; Docs.touch(); } openSheet("shOutline"); Outline.render(); };
+      li.querySelector(".oldel").onclick = () => { list.splice(k, 1); S.outlineDirty = true; Docs.touch(); Outline.render(); };
     });
   },
   async add() {
@@ -62,7 +63,7 @@ export const Outline = {
     if (v) {
       S.outline.push({ t: v, page: i, top: null, kids: [] });
       S.outline.sort((a, b) => (a.page ?? 1e9) - (b.page ?? 1e9));
-      S.outlineDirty = true; toast("Signet ajouté.");
+      S.outlineDirty = true; Docs.touch(); toast("Signet ajouté.");
     }
     openSheet("shOutline"); Outline.render();
   },
@@ -96,7 +97,7 @@ export const Outline = {
       if (l.h === sizes[0] || !out.length) out.push(o); else out[out.length - 1].kids.push(o);
     }
     if (!out.length) { toast("Aucun titre détecté (texte de taille uniforme)."); openSheet("shOutline"); return; }
-    S.outline = out.slice(0, 300); S.outlineDirty = true;
+    S.outline = out.slice(0, 300); S.outlineDirty = true; Docs.touch();
     toast(Outline.count(S.outline) + " titres détectés.");
     openSheet("shOutline"); Outline.render();
   }

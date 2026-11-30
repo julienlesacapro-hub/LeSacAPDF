@@ -7,6 +7,7 @@ import { $, $$, KV, busy, clamp, store, toast, lazy, pdfLib } from "../core/outi
 import { pdfjsLib } from "../core/pdfjs.js";
 import { PREF, Prof } from "../core/profils.js";
 import { Show, initShow } from "../diaporama/diaporama.js";
+import { Docs, Rail } from "../doc/documents.js";
 import { openFile } from "../doc/ouverture.js";
 import { buildThumbs, repaintAll } from "../doc/rendu.js";
 import { renderItems } from "../edition/annotations.js";
@@ -70,7 +71,12 @@ export function init() {
   const pick = () => $("#filePdf").click();
   $("#btnOpen2").onclick = pick;
   $("#btnHome").onclick = () => { if (!S.doc) pick(); else $("#viewer").scrollTo({ top: 0, behavior: "smooth" }); };
-  $("#filePdf").onchange = e => { const f = e.target.files[0]; e.target.value = ""; openFile(f); };
+  /* version 5.0 : plusieurs PDF choisis d'un coup s'ouvrent chacun dans le volet de gauche */
+  $("#filePdf").onchange = async e => {
+    const fs = Array.from(e.target.files); e.target.value = "";
+    for (const f of fs) await openFile(f);
+  };
+  Rail.init(pick);
 
   /* outils */
   $$(".tool[data-tool]").forEach(b => b.onclick = () => {
@@ -136,6 +142,7 @@ export function init() {
   };
   const menu = {
     open() { closeSheet(); pick(); },
+    closedoc() { closeSheet(); if (Docs.active) Docs.close(Docs.active); },
     pages() { buildThumbs(); openSheet("shPages"); },
     show() { closeSheet(); setTimeout(() => Show.start(0), 50); },
     rotate() {
@@ -287,7 +294,7 @@ export function init() {
         try { r.bytes = await encryptPdf(r.bytes, enc); } finally { busy(false); }
         r.note = (r.note ? r.note + " · " : "") + "protégé par mot de passe (AES-256)";
       }
-      S.out = { bytes: r.bytes, name: nm, files: [{ name: nm, blob: new Blob([r.bytes], { type: "application/pdf" }), type: "application/pdf" }] };
+      S.out = { whole: true, bytes: r.bytes, name: nm, files: [{ name: nm, blob: new Blob([r.bytes], { type: "application/pdf" }), type: "application/pdf" }] };
       $("#doneName").textContent = nm;
       $("#doneInfo").textContent = "PDF prêt · " + fmtMo(r.bytes.length) + (r.note ? " · " + r.note : "");
       $("#saveForm").hidden = true; $("#saveDone").hidden = false;
@@ -305,6 +312,7 @@ export function init() {
     if (!S.out.bytes) { const r = await shareFiles(S.out.files); if (r === "shared") toast("Partagé."); return; }
     const r = await shareOrSave(new Blob([S.out.bytes], { type: "application/pdf" }), S.out.name, "application/pdf");
     if (r === "shared") toast("Document partagé.");
+    if (r !== "aborted" && S.out.whole) Docs.saved();
   };
   $("#doneDl").onclick = async () => {
     if (!S.out) return;
@@ -315,10 +323,12 @@ export function init() {
         const h = await window.showSaveFilePicker({ suggestedName: S.out.name,
           types: [{ description: "Document PDF", accept: { "application/pdf": [".pdf"] } }] });
         const w = await h.createWritable(); await w.write(blob); await w.close();
+        if (S.out.whole) Docs.saved();
         toast("Enregistré : " + h.name); return;
       } catch (e) { if (e && e.name === "AbortError") return; }
     }
     download(blob, S.out.name);
+    if (S.out.whole) Docs.saved();
     toast("Fichier téléchargé : " + S.out.name, 4000);
   };
   $("#doneClose").onclick = closeSheet;
@@ -331,8 +341,10 @@ export function init() {
     if (ev === "dragleave" && vw.contains(e.relatedTarget)) return;
     vw.classList.remove("drag");
   }));
-  vw.addEventListener("drop", e => {
-    const f = e.dataTransfer.files[0]; if (!f) return;
+  vw.addEventListener("drop", async e => {
+    const all = Array.from(e.dataTransfer.files), f = all[0]; if (!f) return;
+    const pdfs = all.filter(x => /\.pdf$/i.test(x.name || "") || x.type === "application/pdf");
+    if (pdfs.length > 1) { for (const x of pdfs) await openFile(x); return; }
     if (/^image\//.test(f.type) && S.doc) {
       const rd = new FileReader();
       rd.onload = () => {
@@ -403,7 +415,7 @@ export function init() {
   });
 
   window.addEventListener("beforeunload", e => {
-    if (S.items.length) { e.preventDefault(); e.returnValue = ""; }
+    if (Docs.anyDirty()) { e.preventDefault(); e.returnValue = ""; }
   });
 
   /* stockage persistant (évite l'effacement automatique des signatures) */

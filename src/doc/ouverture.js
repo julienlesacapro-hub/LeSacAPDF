@@ -8,7 +8,9 @@ import { render } from "./rendu.js";
 import { updateUndo } from "../edition/annulation.js";
 import { fitWidth, setTool } from "../edition/outils.js";
 import { updatePill } from "../init/demarrage.js";
-import { ask, unlockFlow } from "../ui/dialogue.js";
+import { unlockFlow } from "../ui/dialogue.js";
+import { closeSheet } from "../ui/feuilles.js";
+import { Docs, MAX_DOCS, Rail } from "./documents.js";
 import { Recents } from "../v31/recents.js";
 import { Search } from "../v31/recherche.js";
 import { Outline } from "../v48/signets.js";
@@ -33,10 +35,17 @@ function mayBeEncrypted(bytes) {
   }
   return false;
 }
+/* Version 5.0 : chaque ouverture ajoute un document au volet de gauche ; seules les opérations
+   sur le document affiché (organiser, reconnaître le texte, annuler) le remplacent (opt.keepUndo). */
 export async function openBytes(bytes, name, opt) {
   opt = opt || {};
-  if (!opt.force && S.items.length && !(await ask("Ouvrir un autre document ?",
-      "Les annotations non enregistrées du document actuel seront perdues.", null))) return false;
+  name = name || "document.pdf";
+  const inPlace = !!opt.keepUndo && !!S.doc, srcKey = bytes.length;
+  if (!inPlace) {
+    const dup = Docs.find(name, srcKey);
+    if (dup) { Docs.activate(dup); toast("« " + name.replace(/\.pdf$/i, "") + " » est déjà ouvert."); return true; }
+    if (Docs.list.length >= MAX_DOCS) { toast("Au plus " + MAX_DOCS + " documents ouverts : fermez-en un dans le volet de gauche.", 5000); return false; }
+  }
   /* PDF protégé : mot de passe, puis déchiffrement sur l'appareil */
   let lock = null;
   if (!opt.keepUndo) {
@@ -51,32 +60,41 @@ export async function openBytes(bytes, name, opt) {
     }
   }
   busy(true, "Lecture du PDF…");
+  let rec = null, prevRec = null;
   try {
     const prevPwd = docPassword;
     setDocPassword(lock && lock.readOnly ? lock.pwd : null);
     let doc;
     try { doc = await openPdf(bytes.slice(0)); } catch (e) { setDocPassword(prevPwd); throw e; }
-    if (S.doc) { try { S.doc.destroy(); } catch (e) {} }
+    Search.reset();
+    if (inPlace) { try { S.doc.destroy(); } catch (e) {} }
+    else {
+      /* nouveau document : celui affiché est mis de côté (avec son mot de passe de lecture) */
+      Speak.stop(); closeSheet();
+      prevRec = Docs.active;
+      rec = Docs.add(prevPwd);
+      S.srcKey = srcKey;
+    }
     S.doc = doc;
     S.readOnly = !!(lock && lock.readOnly); S.perm = lock ? lock.P : -1;
-    if (!opt.keepUndo) S.wasLocked = !!lock;
+    if (!inPlace) S.wasLocked = !!lock;
     document.body.classList.toggle("readonly", S.readOnly);
     S.bytes = bytes.slice(0);                      // copie intacte pour l'export
-    S.name = name || "document.pdf";
+    S.name = name;
     S.srcSize = bytes.length;
     S.items = []; S.fields = []; S.values = {}; S.sel = null; S.cur = 0;
-    if (!opt.keepUndo) { S.undo = []; S.redo = []; }
+    if (!inPlace) { S.undo = []; S.redo = []; }
     S.pending = null; setTool("select");
     S.wm = null;
-    Search.reset();
     $("#empty").hidden = true;
     document.body.classList.add("has-doc");
     await buildPages();
     await readFormFields();
-    if (!opt.keepUndo) { S.hf = null; S.clean = false; Speak.stop(); }
+    if (!inPlace) { S.hf = null; S.clean = false; }
     await Outline.load();
     fitWidth(true);
     render();
+    Rail.render(); Docs.thumb(Docs.active);          /* vignette du volet (nouvelle 1re page après organisation) */
     $("#btnSave").disabled = false; $("#btnShare").disabled = false;
     $("#pagePill").hidden = false;
     $("#docTitle").textContent = S.name.replace(/\.pdf$/i, "");
@@ -85,6 +103,8 @@ export async function openBytes(bytes, name, opt) {
     updateUndo();
     document.title = S.name + " — LeSacAPDF";
     $("#viewer").scrollTo(0, 0);
+    /* le même PDF déjà ouvert en lecture seule est remplacé par celui-ci */
+    if (rec) Docs.drop(Docs.list.find(r => r !== rec && r.state && r.state.readOnly && r.state.name === name && r.state.srcKey === srcKey));
     if (!opt.noRecent && !S.readOnly) Recents.addCurrent();
     idle(() => pdfLib().catch(() => {}));            /* pdf-lib prêt pour l'enregistrement */
     if (lock && lock.readOnly) toast("Ouvert en lecture seule : l'auteur de ce PDF en interdit la modification.", 6000);
@@ -92,6 +112,9 @@ export async function openBytes(bytes, name, opt) {
     return true;
   } catch (e) {
     console.error(e);
+    /* échec après la mise de côté : le document précédent revient */
+    if (rec) { Docs.list.splice(Docs.list.indexOf(rec), 1); Docs.active = null; if (S.doc) { try { S.doc.destroy(); } catch (e2) {} }
+      const back = Docs.list.includes(prevRec) ? prevRec : Docs.list[Docs.list.length - 1]; if (back) Docs.restore(back); else Docs.home(); }
     const pw = e && e.name === "PasswordException";
     toast(pw ? "Mot de passe refusé : ce PDF n'a pas pu être ouvert."
              : "Impossible d'ouvrir ce PDF : " + (e && e.message ? e.message : e), 6000);

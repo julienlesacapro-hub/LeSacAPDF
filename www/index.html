@@ -48,6 +48,8 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-docs" viewBox="0 0 24 24"><path d="M8 3h7l4 4v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M15 3v4h4"/><path d="M6 7H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-1"/></symbol>
+    <symbol id="i-rail" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 10l2 2-2 2"/></symbol>
     <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
     <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
     <symbol id="i-pages" viewBox="0 0 24 24"><rect x="4" y="3" width="11" height="15" rx="1.5"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></symbol>
@@ -135,6 +137,19 @@
   </div>
 
   <!-- ========================================================= document -->
+  <div class="work">
+  <!-- volet des documents ouverts (version 5.0) : vignettes ; titres au survol ou au clic -->
+  <nav class="rail" id="docRail" aria-label="Documents ouverts" hidden>
+    <div class="railpanel">
+      <button class="railhead" id="railToggle" aria-expanded="false" aria-controls="railList" title="Documents ouverts">
+        <svg><use href="#i-rail"/></svg><span class="rl"><b>Documents</b><small id="railCount"></small></span>
+      </button>
+      <div class="raillist" id="railList" role="list"></div>
+      <button class="railadd" id="railAdd" aria-label="Ouvrir un autre PDF">
+        <svg><use href="#i-plus"/></svg><span class="rl"><b>Ouvrir un autre PDF</b></span>
+      </button>
+    </div>
+  </nav>
   <main class="viewer" id="viewer">
     <section class="empty" id="empty">
       <img class="hero" src="icons/icon-512.png" alt="" width="132" height="132">
@@ -172,6 +187,7 @@
     </section>
     <div id="pages"></div>
   </main>
+  </div>
 
   <button class="showbtn" id="btnShow" aria-label="Diaporama plein écran" title="Diaporama"><svg><use href="#i-play"/></svg></button>
   <button class="pagepill" id="pagePill" hidden><svg><use href="#i-pages"/></svg><span id="pageNum">1 / 1</span></button>
@@ -217,7 +233,8 @@
 <section class="sheet" id="shMenu" aria-label="Menu">
   <div class="grab"></div>
   <div class="menu">
-    <button data-m="open"><svg><use href="#i-open"/></svg>Ouvrir un autre PDF</button>
+    <button data-m="open"><svg><use href="#i-open"/></svg>Ouvrir un autre PDF <small>il s'ajoute au volet de gauche</small></button>
+    <button data-m="closedoc" class="needdoc"><svg><use href="#i-close"/></svg>Fermer ce document</button>
     <button data-m="recents"><svg><use href="#i-history"/></svg>Documents récents</button>
     <button data-m="scan"><svg><use href="#i-camera"/></svg>Scanner un document</button>
     <hr>
@@ -500,6 +517,10 @@
     <dt>Diaporama</dt><dd>Bouton ▶ en bas à droite ou Menu ⋮ → Diaporama : une page à la fois, en plein écran. Touchez à droite pour
       la page suivante, à gauche pour la précédente, au centre pour afficher les commandes ; ou balayez. ✕ ou retour pour quitter.</dd>
     <dt>Imprimer</dt><dd>Menu ⋮ → Imprimer : la fenêtre d'impression du téléphone s'ouvre (AirPrint, Mopria…).</dd>
+    <dt>Plusieurs documents</dt><dd>Chaque PDF ouvert s'ajoute au volet de gauche (vignette de la 1re page). Touchez une vignette
+      pour l'afficher ; le bouton en haut du volet (ou le passage de la souris) l'élargit pour voir les titres et fermer un document.
+      Chaque document garde ses annotations et son historique. Un point orange signale des modifications non enregistrées.
+      Sur téléphone, le volet apparaît à partir de 2 documents.</dd>
     <dt>Documents récents</dt><dd>Les 10 derniers PDF ouverts ou créés restent sur l'accueil, conservés sur l'appareil.</dd>
     <dt>Zoomer</dt><dd>Écartez deux doigts sur le document.</dd>
     <dt>Envoyer</dt><dd><b>Partager</b> en haut à droite : mail, messagerie, « Enregistrer dans Fichiers »…</dd>
@@ -803,7 +824,7 @@
 
 <div id="printArea" aria-hidden="true"></div>
 
-<input type="file" id="filePdf" accept="application/pdf,.pdf" hidden>
+<input type="file" id="filePdf" accept="application/pdf,.pdf" multiple hidden>
 <input type="file" id="fileWm" accept="image/*" hidden>
 <input type="file" id="fileConv" accept="image/*,.pdf,.docx,.doc,.dot,.odt,.pptx,.ppt,.pps,.pot,.xlsx,.xlsm,.xls,.xlt,.html,.htm,.txt,application/pdf" multiple hidden>
 <input type="file" id="fileCmp" accept="application/pdf,.pdf" hidden>
