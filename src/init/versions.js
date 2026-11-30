@@ -1,6 +1,6 @@
 /* LeSacAPDF — © 2026 LESACA Julien — Tous droits réservés. */
 import { APP_VERSION } from "../core/entete.js";
-import { S } from "../core/etat.js";
+import { Docs } from "../doc/documents.js";
 import { $, esc } from "../core/outils.js";
 import { ask } from "../ui/dialogue.js";
 import { closeSheet, openSheet } from "../ui/feuilles.js";
@@ -9,6 +9,9 @@ import { closeSheet, openSheet } from "../ui/feuilles.js";
    Nouveautés affichées une fois après chaque mise à jour ; pendant
    l'utilisation, un bandeau propose de passer à la version téléchargée.     */
 export const NEWS = {
+  "5.0.0": ["Plusieurs PDF ouverts en même temps : chaque document a sa vignette dans le volet de gauche, qui s'élargit au survol de la souris ou d'un appui pour afficher les titres",
+            "Chaque document garde ses annotations, ses champs remplis et son historique d'annulation ; une pastille signale les modifications non enregistrées",
+            "Plusieurs PDF peuvent être choisis ou déposés d'un coup ; « Fermer ce document » dans le menu"],
   "4.9.0": ["Démarrage plus rapide : le code est découpé en modules et minifié, les fonctions lourdes (conversion, OCR, comparaison, exports) ne sont chargées que lorsqu'elles servent",
             "Compatibilité rétablie avec les iPhone sous iOS 16.3 ou antérieur"],
   "4.8.0": ["Commentaires et formes : notes, flèches, rectangles, lignes, lisibles dans Acrobat ; liste des commentaires",
@@ -64,8 +67,8 @@ export function watchUpdates(reg) {
   });
   $("#updLater").onclick = () => { $("#updBar").hidden = true; };
   $("#updGo").onclick = async () => {
-    if (S.items.length && !(await ask("Mettre à jour maintenant ?",
-        "L'application va redémarrer : les annotations non enregistrées du document seront perdues.", null))) return;
+    if (Docs.anyDirty() && !(await ask("Mettre à jour maintenant ?",
+        "L'application va redémarrer : les modifications non enregistrées des documents ouverts seront perdues.", null))) return;
     location.reload();
   };
 }

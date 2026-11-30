@@ -106,12 +106,13 @@ const LONG = { timeout: 240000 };
   await p.locator("#scCropOk").tap();
   await p.waitForSelector("#scFxTools:not([hidden])"); await p.waitForTimeout(500);
   ok(await p.locator("#scOcr").isChecked(), "scanner : option « Reconnaître le texte » cochée par défaut");
+  const before = await p.locator("#docTitle").textContent(), n0 = await p.locator("#railList .ritem").count();
   await p.locator("#scDone").tap();
-  /* une annotation est en cours : confirmation demandée avant de créer le PDF */
-  await p.waitForSelector("#shAsk.on", { timeout: 10000 });
-  ok(await p.locator("#pnScan.on").count() === 1, "scanner : confirmation demandée avant de remplacer le document annoté");
-  await p.locator("#askOk").tap();
+  /* version 5.0 : le scan s'ouvre à côté du document annoté, sans question ni perte */
   await p.waitForFunction(() => /^Scan/.test(document.querySelector("#docTitle").textContent), null, LONG);
+  ok(!(await p.locator("#shAsk.on").count()) && await p.locator("#railList .ritem").count() === n0 + 1 &&
+    await p.locator("#railList .ritem.dirty", { hasText: before }).count() === 1,
+    "scanner : scan ouvert dans un nouveau document, « " + before + " » annoté reste ouvert dans le volet");
   t = pdfText(await save("scan"));
   ok(/FACTURE/.test(t) && (t.match(/prestation/g) || []).length >= 15, "scanner : facture reconnue (« FACTURE », " +
     (t.match(/prestation/g) || []).length + " lignes « prestation » sur 18)");

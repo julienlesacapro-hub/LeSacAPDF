@@ -3,6 +3,7 @@ import { S } from "../core/etat.js";
 import { $, $$, CSS_FONT, busy, uid } from "../core/outils.js";
 import { PREF } from "../core/profils.js";
 import { renderFields } from "../doc/champs.js";
+import { Docs } from "../doc/documents.js";
 import { openBytes } from "../doc/ouverture.js";
 import { render, repaintAll } from "../doc/rendu.js";
 import { renderItems } from "./annotations.js";
@@ -25,6 +26,7 @@ export function snapshot(withDoc) {
   while (S.undo.length > UNDO_MAX || S.undo.filter(x => x.doc).length > UNDO_DOCS) S.undo.shift();
   S.redo.length = 0;
   updateUndo();
+  Docs.touch();
 }
 export function updateUndo() {
   $("#btnUndo").disabled = !S.undo.length;
@@ -58,6 +60,7 @@ export async function stepHistory(from, to, label) {
     to.push(undoState(!!st.doc));
     if (st.doc) busy(true, label);
     if (!(await restoreState(st))) { to.pop(); from.push(st); }
+    else Docs.touch();
   } finally { undoBusy = false; busy(false); updateUndo(); }
 }
 export function undo() { return stepHistory(S.undo, S.redo, "Annulation…"); }

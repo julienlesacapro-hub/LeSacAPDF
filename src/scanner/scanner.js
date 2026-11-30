@@ -1,10 +1,8 @@
 /* LeSacAPDF — © 2026 LESACA Julien — Tous droits réservés. */
-import { S } from "../core/etat.js";
 import { $, $$, busy, clamp, pdfLib, toast, lazy } from "../core/outils.js";
 import { PREF, Prof } from "../core/profils.js";
 import { openBytes } from "../doc/ouverture.js";
 import { yieldUI } from "../export/allege.js";
-import { ask } from "../ui/dialogue.js";
 import { closePanel, closeSheet, openPanel } from "../ui/feuilles.js";
 import { fmtDate, fmtTime } from "../v31/entete.js";
 
@@ -161,9 +159,7 @@ export const Scan = {
   },
 
   async finish() {
-    /* confirmation demandée tant que le scanner est ouvert (sinon sa fermeture la ferait disparaître) */
-    if (S.items.length && !(await ask("Ouvrir le scan ?",
-        "Les annotations non enregistrées du document actuel seront perdues.", null))) return;
+    /* version 5.0 : le scan s'ouvre comme un nouveau document, le document en cours reste ouvert */
     busy(true, "Création du PDF…");
     try {
       for (const p of Scan.pages) if (!p.out) await Scan.process(p);
@@ -191,7 +187,7 @@ export const Scan = {
       const name = "Scan " + fmtDate(d).replace(/\//g, "-") + " " + fmtTime(d) + ".pdf";
       busy(false);
       closePanel();
-      if (!(await openBytes(bytes, name, { force: true }))) return;
+      if (!(await openBytes(bytes, name))) return;
       if (ocr) toast(words ? "Texte reconnu : " + words + " mots, sélectionnables et cherchables." :
         "Aucun texte reconnu sur ce scan.", 4000);
     } catch (e) {

@@ -21,7 +21,7 @@ export async function receiveShared() {
   if ("launchQueue" in window) {
     window.launchQueue.setConsumer(async params => {
       if (!params.files || !params.files.length) return;
-      openFile(await params.files[0].getFile());
+      for (const h of params.files) await openFile(await h.getFile());   /* version 5.0 : chacun dans le volet */
     });
   }
 }
