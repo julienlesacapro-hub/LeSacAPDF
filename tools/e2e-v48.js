@@ -45,6 +45,13 @@ const py = (code, f) => JSON.parse(execFileSync(PY, ["-c", code, f]).toString())
   await p.goto("http://localhost:8765/"); await p.waitForFunction(() => window.__storeReady);
   const menu = async m => { await p.locator("#btnMenu").tap(); await p.waitForTimeout(300); await p.locator('#shMenu [data-m="' + m + '"]').tap(); };
   const open = async f => {
+    /* version 5.0 : un PDF déjà ouvert n'est pas rouvert ; ces étapes veulent un document vierge, on ferme l'ancien */
+    const base = path.basename(f).replace(/\.pdf$/i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const old = p.locator("#railList .ritem", { has: p.locator(".rl b", { hasText: new RegExp("^" + base + "$") }) });
+    if (await old.count()) {
+      await old.locator(".rclose").evaluate(e => e.click()); await p.waitForTimeout(300);
+      if (await p.locator("#shAsk.on").count()) { await p.locator("#askOk").tap(); await p.waitForTimeout(300); }
+    }
     await p.evaluate(() => { document.querySelector("#docTitle").textContent = ""; });
     await p.setInputFiles("#filePdf", f);
     if (await p.locator("#shAsk.on").count()) await p.locator("#askOk").tap();
