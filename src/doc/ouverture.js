@@ -82,7 +82,7 @@ export async function openBytes(bytes, name, opt) {
       /* nouveau document : celui affiché est mis de côté (avec son mot de passe de lecture) */
       Speak.stop(); closeSheet();
       prevRec = Docs.active;
-      rec = Docs.add(prevPwd);
+      rec = Docs.add(prevPwd, name);
       S.srcKey = srcKey;
     }
     S.doc = doc;

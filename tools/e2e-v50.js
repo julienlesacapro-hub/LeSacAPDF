@@ -187,7 +187,8 @@ const URL0 = "http://localhost:8765/";
   const autre = path.join(outDir, "autre-dossier"); fs.mkdirSync(autre, { recursive: true });
   fs.copyFileSync(fx("testB.pdf"), path.join(autre, "test.pdf"));
   await d.setInputFiles("#filePdf", path.join(autre, "test.pdf"));
-  await d.waitForFunction(() => document.querySelectorAll("#railList .ritem").length === 4, null, { timeout: 30000 });
+  await d.waitForFunction(() => document.querySelectorAll("#railList .ritem").length === 4 &&
+    document.querySelector("#docTitle").textContent === "test" && document.querySelectorAll(".page canvas").length > 0, null, { timeout: 30000 });
   ok(await d.locator("#railList .ritem .rl b", { hasText: /^test$/ }).count() === 2, "même nom, contenu différent : ouvert comme un autre document");
   await dctx.close();
 

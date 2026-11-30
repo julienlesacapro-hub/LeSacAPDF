@@ -47,9 +47,10 @@ export const Docs = {
   },
 
   /* nouveau document : le document affiché est mis de côté, l'état repart de zéro */
-  add(prevPwd) {
+  add(prevPwd, name) {
     if (Docs.active && S.doc) Docs.stash(Docs.active, prevPwd);
     resetState();
+    if (name) S.name = name;                 /* titre affiché dans le volet dès l'ajout */
     const rec = { id: ++Docs.seq, color: COLORS[(Docs.seq - 1) % COLORS.length], thumb: null, state: null };
     Docs.list.push(rec);
     Docs.active = rec;
