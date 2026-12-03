@@ -113,7 +113,9 @@ print(json.dumps({'a':a,'f':[str(z.T) for z in p.Root.AcroForm.Fields]}))`, f);
   ok(/À vérifier : montant \?/.test(list) && /Zone à revoir/.test(list) && /Mon profil/.test(list), "commentaires relus après réouverture : " + list.slice(0, 90) + "…");
   await p.locator("#shComments .grab").click().catch(() => {}); await p.keyboard.press("Escape").catch(() => {});
   await p.evaluate(() => document.querySelector("#scrim").click());
-  ok(await p.locator(".field").count() >= 5, "champs créés remplissables à la réouverture (" + await p.locator(".field").count() + " champs)");
+  /* version 5.0.1 : la zone de signature électronique (/Sig) n'a plus de zone de texte (ce qui y était tapé était perdu) */
+  ok(await p.locator(".field").count() === 4 && !(await p.locator(".field[title='Signature1']").count()),
+     "champs créés remplissables à la réouverture (" + await p.locator(".field").count() + " champs, zone de signature exclue)");
   await open(fx("commente.pdf"));
   await menu("comments"); await p.waitForSelector("#shComments.on"); await p.waitForTimeout(300);
   list = (await p.locator("#cmtList li").allTextContents()).join(" | ");

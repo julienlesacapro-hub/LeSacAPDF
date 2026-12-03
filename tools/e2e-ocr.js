@@ -24,7 +24,12 @@ const LONG = { timeout: 240000 };
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", e => errors.push(e.message));
-  p.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  /* page.html contient volontairement un gestionnaire onclick : avec Chromium 158 (navigateur des tests), sa simple lecture
+     (DOMParser, même inerte) est signalée comme blocage par la politique de sécurité du contenu. Ce signalement
+     prouve le blocage ; la vraie vérification est qu'aucune boîte « alert » ne s'ouvre. */
+  const CSP_OK = /Executing inline event handler violates the following Content Security Policy/;
+  p.on("console", m => { if (m.type() === "error" && !CSP_OK.test(m.text())) errors.push(m.text()); });
+  p.on("dialog", d => { errors.push("boîte de dialogue inattendue : " + d.message()); d.dismiss(); });
   await p.goto("http://localhost:8765/"); await p.waitForFunction(() => window.__storeReady);
 
   const save = async name => {
