@@ -9,6 +9,9 @@ import { closeSheet, openSheet } from "../ui/feuilles.js";
    Nouveautés affichées une fois après chaque mise à jour ; pendant
    l'utilisation, un bandeau propose de passer à la version téléchargée.     */
 export const NEWS = {
+  "5.0.1": ["Formulaires : tout ce qui est rempli est enregistré et imprimé tel qu'affiché — cases à cocher d'un même groupe, boutons radio, cases sans apparence, champs limités en nombre de caractères",
+            "Champ limité (date ou numéro en cases) : la saisie est ajustée à l'écran (« 01/02/2024 » devient « 01022024 » dans 8 cases)",
+            "Les zones de signature électronique ne proposent plus de texte qui disparaissait à l'enregistrement ; un formulaire qui en contient est désormais entièrement figé"],
   "5.0.0": ["Plusieurs PDF ouverts en même temps : chaque document a sa vignette dans le volet de gauche, qui s'élargit au survol de la souris ou d'un appui pour afficher les titres",
             "Chaque document garde ses annotations, ses champs remplis et son historique d'annulation ; une pastille signale les modifications non enregistrées",
             "Plusieurs PDF peuvent être choisis ou déposés d'un coup ; « Fermer ce document » dans le menu"],

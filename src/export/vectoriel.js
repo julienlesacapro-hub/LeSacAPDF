@@ -1,6 +1,7 @@
 /* LeSacAPDF — © 2026 LESACA Julien — Tous droits réservés. */
 import { S } from "../core/etat.js";
-import { $, pdfLib } from "../core/outils.js";
+import { $, pdfLib, toast } from "../core/outils.js";
+import { fitMaxLen } from "../doc/champs.js";
 import { Prof } from "../core/profils.js";
 import { SHAPES, arrowHead, lineEnds } from "../edition/formes.js";
 import { stampMetrics } from "../v31/tampons.js";
@@ -243,6 +244,97 @@ export function pruneDangling(doc) {
   walk(ctx.trailerInfo && ctx.trailerInfo.Root && ctx.lookup(ctx.trailerInfo.Root));
 }
 
+/* ------------------------------------------- valeurs des champs (version 5.0.1)
+   Écrites selon la norme PDF, sans passer par les raccourcis de pdf-lib qui
+   perdaient des saisies :
+   - case à cocher, bouton radio : /V reçoit le nom de l'état « coché » de la case
+     choisie, et chaque case (/AS) prend son état « coché » si c'est le sien, sinon
+     /Off. pdf-lib cochait toujours la 1re case d'un groupe de cases (plusieurs cases
+     d'un même champ, une valeur par case : « Choix 1 », « Choix 2 »…) et laissait
+     décochée une case sans apparence enregistrée. La case choisie est retrouvée
+     par sa référence dans le PDF (voir writeButton).
+   - texte limité en nombre de caractères (MaxLen, cases « en peigne ») : pdf-lib
+     refusait une saisie trop longue et le champ restait vide. La saisie est déjà
+     ajustée à l'écran (fitMaxLen) ; une valeur plus ancienne trop longue l'est ici,
+     et l'utilisateur en est prévenu.                                              */
+export function writeFields(L, form) {
+  const rep = { sep: [], cut: [], fail: [] }, done = new Set();
+  for (const f of S.fields) {
+    if (done.has(f.name)) continue;
+    done.add(f.name);
+    const v = S.values[f.name];
+    try {
+      const field = form.getField(f.name);
+      if (f.check || f.radio) {
+        if (writeButton(L, field, f, v) === false) rep.fail.push(f.name);
+      } else if (field instanceof L.PDFTextField) {
+        const r = fitMaxLen(clean(v || ""), field.getMaxLength());
+        if (r.how) rep[r.how].push(f.name);
+        field.setText(r.t);
+      } else if (v && (field instanceof L.PDFDropdown || field instanceof L.PDFOptionList)) {
+        field.select(v);
+      }
+    } catch (e) { rep.fail.push(f.name); console.warn("champ « " + f.name + " » :", e.message); }
+  }
+  return rep;
+}
+/* aplatissement : pdf-lib 1.17.1 s'interrompt (« Unexpected N type ») sur une zone sans apparence,
+   cas courant d'une zone de signature électronique non signée ; le PDF enregistré était alors
+   abîmé (références vers des champs supprimés) et le reste du formulaire n'était pas figé.
+   Ces zones reçoivent une apparence vide : figées, elles ne laissent rien sur la page. */
+function blankMissingAppearances(L, doc, form) {
+  for (const field of form.getFields()) {
+    for (const w of field.acroField.getWidgets()) {
+      const ap = w.dict.lookup(L.PDFName.of("AP"));
+      if (ap instanceof L.PDFDict && ap.get(L.PDFName.of("N"))) continue;
+      const r = w.getRectangle();
+      w.setNormalAppearance(doc.context.register(doc.context.formXObject([], { BBox: [0, 0, r.width, r.height] })));
+    }
+  }
+}
+
+/* référence pdf.js (« 968R », « 968R2 ») → référence pdf-lib (« 968 0 R », « 968 2 R ») */
+function refKey(id) {
+  const m = /^(\d+)R(\d*)$/.exec(id || "");
+  return m ? m[1] + " " + (m[2] || "0") + " R" : null;
+}
+/* case à cocher / bouton radio : la case choisie à l'écran est retrouvée par sa référence
+   dans le PDF, puis on écrit son nom d'état « coché » (celui de son apparence, ex. /0, /Choix2) */
+function writeButton(L, field, f, v) {
+  const N = n => L.PDFName.of(n), acro = field.acroField, ws = acro.getWidgets(), kids = acro.Kids();
+  const on = v && v !== "Off" ? String(v) : null;
+  let target = -1;
+  if (on) {
+    const pick = S.fields.find(g => g.name === f.name && g.exportValue === on);
+    /* valeur déjà présente dans le PDF et qu'aucune case ne porte de façon certaine : on n'y touche pas */
+    if (!pick) return true;
+    const key = refKey(pick.wid);
+    target = ws.findIndex((w, i) => key && String(kids ? kids.get(i) : field.ref) === key);
+    if (target < 0) target = ws.findIndex(w => w.getOnValue() === N(on));
+    if (target < 0) return false;
+  }
+  const onName = target >= 0 ? (ws[target].getOnValue() || N("Yes")) : null;
+  /* cases à cocher de même valeur : cochées ensemble ; boutons radio : seulement s'ils sont « à l'unisson » */
+  const unison = f.check || (f.flags & (1 << 25));
+  ws.forEach((w, i) => {
+    const st = w.getOnValue() || N("Yes");           /* case sans apparence : état « Yes », dessiné à l'enregistrement */
+    w.setAppearanceState(onName && (i === target || (unison && st === onName)) ? st : N("Off"));
+  });
+  acro.dict.set(N("V"), onName || N("Off"));
+  return true;
+}
+
+/* compte rendu à l'utilisateur : jamais de champ vidé ou modifié en silence */
+function fieldReport(rep) {
+  const list = a => a.slice(0, 3).map(n => "« " + n + " »").join(", ") + (a.length > 3 ? "…" : "");
+  const msg = [];
+  if (rep.cut.length) msg.push(rep.cut.length + " champ" + (rep.cut.length > 1 ? "s" : "") + " coupé" + (rep.cut.length > 1 ? "s" : "") +
+    " au nombre de cases prévu (" + list(rep.cut) + ")");
+  if (rep.sep.length) msg.push(rep.sep.length + " champ" + (rep.sep.length > 1 ? "s" : "") + " sans espaces ni séparateurs pour tenir dans ses cases (" + list(rep.sep) + ")");
+  if (rep.fail.length) msg.push(rep.fail.length + " champ" + (rep.fail.length > 1 ? "s" : "") + " non écrit" + (rep.fail.length > 1 ? "s" : "") + " (" + list(rep.fail) + ")");
+  if (msg.length) toast(msg.join(" · ") + ".", 8000);
+}
+
 export async function buildVector(opt) {
   const sansAnnotations = !!(opt && opt.skipItems);
   const L = (await pdfLib());
@@ -253,18 +345,18 @@ export async function buildVector(opt) {
     let form = null;
     try { form = doc.getForm(); } catch (e) {}
     if (form) {
-      for (const f of S.fields) {
-        const v = S.values[f.name];
-        try {
-          if (f.check) { const c = form.getCheckBox(f.name);
-            (v && v !== "Off") ? c.check() : c.uncheck(); }
-          else if (f.radio) { if (v && v !== "Off") form.getRadioGroup(f.name).select(v); }
-          else if (f.options && f.options.length) { if (v) form.getDropdown(f.name).select(v); }
-          else { form.getTextField(f.name).setText(clean(v || "")); }
-        } catch (e) { console.warn("champ « " + f.name + " » :", e.message); }
-      }
+      fieldReport(writeFields(L, form));
       if ((opt && opt.flatten) || $("#chkFlatten").checked || (!sansAnnotations && hasRedactions())) {
-        try { form.flatten(); await doc.flush(); pruneDangling(doc); } catch (e) { console.warn(e); }
+        try {
+          form.updateFieldAppearances();
+          blankMissingAppearances(L, doc, form);
+          form.flatten({ updateFieldAppearances: false });
+        } catch (e) {
+          console.warn(e);
+          toast("Le formulaire n'a pu être figé qu'en partie : certains champs restent modifiables.", 6000);
+        }
+        /* même après un aplatissement interrompu : pas de référence vers un champ supprimé */
+        try { await doc.flush(); pruneDangling(doc); } catch (e) { console.warn(e); }
       }
     }
   }

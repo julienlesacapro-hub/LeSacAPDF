@@ -36,6 +36,7 @@ for d in $DEVS; do
   run "$d-v47"       node tools/e2e-v47.js     $F "$OUT/$d" "$d"
   run "$d-v48"       node tools/e2e-v48.js     $F "$OUT/$d" "$d"
   run "$d-v50"       node tools/e2e-v50.js     $F "$OUT/$d" "$d"
+  run "$d-v501"      node tools/e2e-v501.js    $F "$OUT/$d" "$d"
 done
 case " $DEVS " in *" android "*) run "exports" node tools/e2e-export.js $F/test.pdf "$OUT/exports" ;; esac
 
