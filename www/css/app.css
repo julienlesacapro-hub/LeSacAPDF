@@ -155,6 +155,7 @@ body.placing .item .hd { display: none; }
          -webkit-appearance: none; appearance: none; touch-action: manipulation; }
 textarea.field { resize: none; line-height: 1.15; }
 .field:focus { outline: 2px solid var(--sel); background: #fff; }
+.field.comb { font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", "Courier New", monospace; padding-right: 0; text-align: left; }
 .field[type=checkbox], .field[type=radio] { -webkit-appearance: auto; appearance: auto; accent-color: #2D6CDF; cursor: pointer; }
 
 /* --------------------------------------------------------- barre d'outils */
